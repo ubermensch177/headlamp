@@ -125,6 +125,8 @@ describe('ServiceDetails', () => {
     };
 
     expect(() => props.extraInfo(service)).not.toThrow();
-    expect(() => props.extraSections(service)).not.toThrow();
+    const sections = props.extraSections(service);
+    const portsSection = sections.find((s: any) => s.id === 'headlamp.service-ports');
+    expect(() => render(<TestContext>{portsSection.section}</TestContext>)).not.toThrow();
   });
 });

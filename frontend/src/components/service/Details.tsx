@@ -82,7 +82,7 @@ export default function ServiceDetails(props: {
             // Hide when redundant with the Cluster IP row above (single entry, same value).
             hide:
               !item.spec?.clusterIPs?.length ||
-              _.isEqual(item.spec.clusterIPs, [item.spec.clusterIP]),
+              _.isEqual(item.spec?.clusterIPs, [item.spec?.clusterIP]),
           },
           {
             name: t('External IP'),
