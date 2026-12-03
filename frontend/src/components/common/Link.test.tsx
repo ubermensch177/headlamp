@@ -16,6 +16,8 @@
 
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import fs from 'fs';
+import path from 'path';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -162,5 +164,32 @@ describe('Secret detail cache when following a resource link', () => {
     const { client, key, full } = renderSecretLink();
     expect(client.getQueryData(key)).toBe(full);
     expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+});
+
+describe('Link :active state styling', () => {
+  it('defines purple :active color in index.css for text links without affecting MuiButtonBase-root', () => {
+    const indexCss = fs.readFileSync(path.resolve(__dirname, '../../index.css'), 'utf8');
+    expect(indexCss).toMatch(/a\.MuiLink-root:active/);
+    expect(indexCss).toMatch(/a\[href\]:not\(\.MuiButtonBase-root\):active/);
+    expect(indexCss).toContain('#a855f7');
+
+    const { container } = render(
+      <MemoryRouter>
+        <Link routeName="home">Home</Link>
+        <a href="/action" className="MuiButtonBase-root">
+          Action
+        </a>
+      </MemoryRouter>
+    );
+
+    const textLink = container.querySelector('a.MuiLink-root');
+    expect(textLink).not.toBeNull();
+    expect(textLink?.matches('a.MuiLink-root')).toBe(true);
+    expect(textLink?.matches('a[href]:not(.MuiButtonBase-root)')).toBe(true);
+
+    const buttonLink = screen.getByRole('link', { name: 'Action' });
+    expect(buttonLink.matches('a.MuiLink-root')).toBe(false);
+    expect(buttonLink.matches('a[href]:not(.MuiButtonBase-root)')).toBe(false);
   });
 });
