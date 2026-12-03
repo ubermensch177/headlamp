@@ -1152,4 +1152,44 @@ describe('LogsButton', () => {
     // (default was ['error', 'warn', 'info'], so unchecking INFO leaves ['error', 'warn'])
     expect(result.current[0]).toEqual(['error', 'warn']);
   });
+
+  it('does not throw when the first fetched pod has empty or missing spec.containers', async () => {
+    mockClusterFetch.mockResolvedValue({
+      json: async () => ({
+        items: [
+          {
+            kind: 'Pod',
+            metadata: { name: 'empty-containers-pod', namespace: 'default', uid: 'pod-empty' },
+            spec: { containers: [] },
+          },
+          {
+            kind: 'Pod',
+            metadata: { name: 'missing-spec-pod', namespace: 'default', uid: 'pod-nospec' },
+          },
+        ],
+      }),
+    });
+
+    mockActivityLaunch.mockClear();
+
+    render(
+      <TestContext>
+        <LogsButton item={new Deployment(deploymentData as any)} />
+      </TestContext>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show logs' }));
+
+    const activityContent = mockActivityLaunch.mock.calls[0][0].content;
+    render(<TestContext>{activityContent}</TestContext>);
+
+    await waitFor(() => {
+      expect(mockClusterFetch).toHaveBeenCalled();
+    });
+
+    expect(mockEnqueueSnackbar).not.toHaveBeenCalledWith(
+      expect.stringContaining('Failed to fetch pods'),
+      expect.anything()
+    );
+    expect(screen.getByTestId('mock-log-viewer')).toBeInTheDocument();
+  });
 });
