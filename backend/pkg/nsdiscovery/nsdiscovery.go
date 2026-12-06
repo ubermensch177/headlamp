@@ -198,6 +198,10 @@ func (d *Discoverer) Discover(
 	lister kubernetes.Interface,
 	userClient kubernetes.Interface,
 ) (Result, error) {
+	if err := ctx.Err(); err != nil {
+		return Result{}, err
+	}
+
 	if result, ok := d.cached(cacheKey); ok {
 		return result, nil
 	}
@@ -234,6 +238,20 @@ func (d *Discoverer) Discover(
 	}
 
 	return value.(Result), nil
+}
+
+// Track registers namespace discovery before potentially blocking client
+// setup. Cancel stops the returned context so setup that finishes after a
+// disconnect cannot start a discovery run. The release function must be
+// called when the handler is done.
+func (d *Discoverer) Track(ctx context.Context, cacheKey string) (context.Context, func()) {
+	runCtx, runCancel := context.WithCancel(ctx)
+	runID, _ := d.registerActive(cacheKey, runCancel)
+
+	return runCtx, func() {
+		d.unregisterActive(cacheKey, runID)
+		runCancel()
+	}
 }
 
 // Cancel stops in-flight discovery for one cluster and credential identity.
